@@ -1,0 +1,940 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>Tequila DB</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1f6e66">
+<meta name="description" content="日本で買えるテキーラを、産地・蒸留所・NOM・熟成樽・味で引けるポケット図鑑。飲んだ記録も残せます。">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tequila DB">
+</head><body>
+<title>Tequila DB</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Noto+Sans+JP:wght@400;500;700&family=DM+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: clean white field-guide — big search, pill filters, airy card grid; tap a card for a detail sheet. NOM shown as a small label on every entry. Single light theme by request. */
+:root{
+  --bg:#ffffff; --surface:#f5f7f6; --sunk:#e9eeec; --ink:#121a17; --muted:#5f6b67; --line:#e3e8e6;
+  --agave:#1f6e66; --agave-soft:#e3f1ef; --agave-ink:#ffffff; --highland:#c2522e; --valley:#3f6b86; --other:#8a7420;
+  --star:#d39b1c; --warn:#7a5208; --warn-bg:#fbf1dc;
+  --f-display:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-body:"Noto Sans JP","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"DM Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:17px;line-height:1.7;-webkit-font-smoothing:antialiased;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 56px}
+.wrap{max-width:1120px;margin:0 auto;display:grid;gap:24px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.3;letter-spacing:.01em}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--agave);outline-offset:2px}
+
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;padding-block:14px 14px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0;
+  border-image:linear-gradient(to top,var(--line) 1px,rgba(255,255,255,.95) 1px) fill 0 / 0 / 0 100vmax}
+.appbar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
+.brandmark{display:flex;align-items:center;gap:10px;min-width:0}
+.logo{flex:none;width:42px;height:42px;border-radius:12px;background:var(--agave);color:#fff;display:grid;place-items:center;box-shadow:inset 0 -3px 0 rgba(0,0,0,.14)}
+header.top h1{display:flex;align-items:center;gap:7px;font-size:26px;font-weight:900;letter-spacing:-.02em;line-height:1}
+.wm{font-family:var(--f-display)}
+.db{font-family:var(--f-mono);font-size:13px;font-weight:500;letter-spacing:.08em;color:var(--agave);border:1.5px solid var(--agave);border-radius:6px;padding:3px 6px 2px}
+.count{display:flex;align-items:center;gap:12px;color:var(--muted)}
+.count .stat{display:grid;justify-items:center;line-height:1.05}
+.count .stat span{font-size:11px;font-weight:700;letter-spacing:.06em}
+.count .sep{width:1px;height:26px;background:var(--line)}
+.count .stat b{font-family:var(--f-display);font-size:22px;font-weight:900;color:var(--ink);font-variant-numeric:tabular-nums}
+@media (max-width:420px){header.top h1{font-size:22px}.logo{width:36px;height:36px;border-radius:10px}.logo svg{width:22px;height:22px}}
+
+.legend{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:14.5px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.r-highlands{--rc:var(--highland)} .r-valley{--rc:var(--valley)} .r-other{--rc:var(--other)}
+.dot{background:var(--rc)}
+
+.controls{display:grid;gap:12px}
+.search{display:flex;gap:8px;flex-wrap:nowrap}
+.search input{flex:1 1 0;min-width:0;padding:11px 16px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);font-size:17px}
+.search input:focus{border-color:var(--agave);outline:none;box-shadow:0 0 0 4px var(--agave-soft)}
+.search select{flex:none;max-width:9.5em;font-size:14.5px!important;padding:10px 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);font-size:16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:0;background:var(--surface);border-radius:999px;padding:8px 16px;font-size:15px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:background .15s}
+.chip:hover{background:var(--sunk)}
+.chip[aria-pressed="true"]{background:var(--ink);color:#fff}
+.chip[aria-pressed="true"] .dot{box-shadow:0 0 0 2px #fff}
+#addBtn{flex:1 1 100%;justify-content:center;order:99;margin-top:4px;padding:14px 16px;border-radius:14px;background:var(--agave);color:#fff;font-weight:700;box-shadow:0 6px 16px rgba(31,110,102,.28);transition:background .15s,box-shadow .15s,transform .15s}
+#addBtn:hover{background:#185a53;box-shadow:0 8px 22px rgba(31,110,102,.36);transform:translateY(-1px)}
+#addBtn:active{transform:none}
+.btn{border:0;background:var(--agave);color:var(--agave-ink);border-radius:12px;padding:11px 20px;font-weight:700;font-size:16px;cursor:pointer}
+.btn:disabled{opacity:.5;cursor:default}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px}
+.letter-h{grid-column:1/-1;display:flex;align-items:baseline;gap:10px;font-size:28px;font-weight:900;margin:8px 0 -6px;padding-bottom:6px;border-bottom:2px solid var(--ink);scroll-margin-top:150px}
+.letter-h:first-child{margin-top:0}
+.letter-h small{font-family:var(--f-body);font-size:13px;font-weight:700;color:var(--muted)}
+.azbar{display:flex;flex-wrap:wrap;gap:4px}
+.az{min-width:34px;height:34px;border:0;border-radius:9px;background:var(--surface);font-family:var(--f-display);font-weight:900;font-size:15px;cursor:pointer;color:var(--ink)}
+.az:hover{background:var(--ink);color:#fff}
+.az.off{color:#c3ccc8;background:transparent;cursor:default}
+.az.off:hover{background:transparent;color:#c3ccc8}
+.card{min-width:0;position:relative;overflow:hidden;padding-top:26px!important;text-align:left;border:1.5px solid #d6dedb;background:var(--surface);border-radius:18px;padding:20px;cursor:pointer;display:grid;gap:12px;align-content:start;
+  box-shadow:0 2px 6px rgba(18,26,23,.06);transition:transform .15s,box-shadow .15s,border-color .15s,background .15s}
+.card:hover{transform:translateY(-2px);background:var(--bg);box-shadow:0 12px 30px rgba(18,26,23,.12);border-color:var(--rc)}
+.card .bar i{background:#dfe6e3}
+.card::before{content:"";position:absolute;top:0;left:0;right:0;height:6px;background:var(--bc)}
+.autofill{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+.autofill label{flex:1 1 240px}
+.autofill .btn{padding:12px 18px;white-space:nowrap}
+.form input[type="color"]{height:46px;padding:4px 6px;cursor:pointer}
+h2 small,h3 small{font-size:.58em;font-weight:500;color:var(--muted);font-family:var(--f-body);letter-spacing:0;white-space:normal;overflow-wrap:anywhere}
+.card .row1{display:flex;justify-content:space-between;align-items:start;gap:10px}
+.card .row1{justify-content:flex-start}
+.card .row1 .names{flex:1;min-width:0}
+.card .row1 .nom{margin-left:auto}
+.thumb{flex:none;display:grid;place-items:center;overflow:hidden;font-family:var(--f-display);font-weight:900;letter-spacing:.02em}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.t-card{width:60px;height:60px;border-radius:14px;font-size:22px;background:#fff;border:1px solid var(--line)}
+.t-card.mono-badge{border:0}
+.t-card.long{font-size:15px}
+.t-head{width:84px;height:84px;border-radius:18px;font-size:32px;background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.35)}
+.t-head.long{font-size:22px}
+.sheet-head .names{flex:1;min-width:0}
+.mark{font-size:13.5px;color:var(--muted);margin-top:4px;line-height:1.5}
+.sheet-head .mono{white-space:nowrap;display:inline-block}
+.bottle{margin:20px 0 0;display:grid;gap:6px;justify-items:center}
+.bottle-btn{border:0;padding:0;background:var(--surface);border-radius:18px;cursor:zoom-in;width:100%;display:grid;place-items:center;overflow:hidden}
+.bottle-btn img{display:block;width:100%;max-height:min(62vh,560px);object-fit:contain}
+.bottle figcaption{font-size:12.5px;color:var(--muted)}
+.lightbox{position:fixed;inset:0;z-index:60;background:rgba(10,14,12,.92);display:grid;place-items:center;padding:calc(16px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));cursor:zoom-out}
+.lightbox img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
+.lb-x{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:max(14px,env(safe-area-inset-right,0px));background:rgba(255,255,255,.16)!important;color:#fff}
+.photo-ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pickwrap{position:relative;overflow:hidden;display:inline-block}
+.pickwrap input[type="file"]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:200px}
+.pickwrap:focus-within{outline:2px solid var(--agave);outline-offset:2px}
+.btn.ghost{background:transparent;color:var(--agave);border:1.5px solid var(--agave)}
+.card h3{font-size:23px;font-weight:700;font-family:"Zen Kaku Gothic New",var(--f-display)}
+.card .en{font-size:14.5px;color:var(--muted);margin-top:2px}
+.nom{font-family:var(--f-mono);font-size:12.5px;letter-spacing:.04em;background:var(--surface);border-radius:8px;padding:3px 8px;color:var(--muted);white-space:nowrap;flex:none}
+.rtag{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--rc)}
+.meta{font-size:15px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
+.meta b{font-family:var(--f-mono);font-weight:500;color:var(--ink)}
+.bars{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.bar{display:grid;gap:4px;font-size:12.5px;color:var(--muted)}
+.bar i{display:block;height:6px;border-radius:3px;background:var(--sunk);overflow:hidden}
+.bar i::after{content:"";display:block;height:100%;width:calc(var(--v)*20%);background:var(--agave);border-radius:3px}
+.mine{font-size:14px;color:var(--star);display:flex;gap:10px;align-items:center;min-height:18px}
+.mine .tried{color:var(--agave);font-weight:700;background:var(--agave-soft);border-radius:999px;padding:1px 10px}
+
+.empty{border-radius:18px;padding:36px 20px;text-align:center;color:var(--muted);background:var(--surface)}
+.empty h2{font-size:22px;color:var(--ink);margin-bottom:6px}
+
+.overlay{position:fixed;inset:0;background:rgba(18,26,23,.42);backdrop-filter:blur(3px);z-index:20;display:flex;justify-content:center;align-items:flex-end;padding-top:env(safe-area-inset-top,0px)}
+.sheet{--sp:20px;background:var(--bg);width:min(800px,100%);max-height:calc(100% - 24px);overflow:auto;border-radius:22px 22px 0 0;
+  padding-block:0 calc(32px + env(safe-area-inset-bottom,0px));padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+@media (min-width:760px){.overlay{align-items:center}.sheet{--sp:32px;border-radius:22px;max-height:90%;padding-left:32px;padding-right:32px}}
+.sheet-head{position:sticky;top:0;background:var(--bc,var(--bg));color:var(--bt,var(--ink));margin-inline:calc(-1 * var(--sp));padding:22px var(--sp) 18px;display:flex;justify-content:space-between;align-items:start;gap:12px;z-index:1}
+.sheet-head h2{font-size:clamp(28px,6vw,38px);font-weight:900}
+.sheet-head h2 small{color:inherit;opacity:.78}
+.sheet-head .en{color:inherit;opacity:.92;font-size:15px}
+.sheet-head .rtag{background:#fff;border-radius:999px;padding:2px 10px}
+.sheet-head .mono{background:rgba(255,255,255,.18);border-radius:8px;padding:2px 8px}
+.x{border:0;background:var(--surface);border-radius:50%;width:42px;height:42px;cursor:pointer;flex:none;font-size:20px;line-height:1}
+.sheet-head .x{background:rgba(255,255,255,.22);color:inherit}
+.sheet-head .x:hover{background:rgba(255,255,255,.36)}
+.x:hover{background:var(--sunk)}
+.sec{display:grid;gap:12px;padding-top:26px}
+.sec h3{font-size:14px;font-weight:700;color:var(--muted);letter-spacing:.12em}
+dl.facts{display:grid;grid-template-columns:max-content 1fr;gap:10px 18px;margin:0;font-size:16.5px}
+dl.facts dt{color:var(--muted);font-size:14.5px;padding-top:2px}
+dl.facts dd{margin:0;min-width:0}
+.mono{font-family:var(--f-mono)}
+.note-s{font-size:14.5px;color:var(--muted)}
+.proc{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.proc div{background:var(--surface);border-radius:14px;padding:12px 14px;font-size:15.5px}
+.proc span{display:block;font-size:12.5px;color:var(--muted);letter-spacing:.06em;margin-bottom:2px}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15.5px;min-width:460px}
+th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:500;letter-spacing:.06em}
+.pairing{display:grid;gap:10px;border:1.5px solid var(--line);border-radius:16px;padding:16px 18px}
+.pairing h4{margin:0;font-family:var(--f-display);font-size:17px;font-weight:900}
+.ptags{display:flex;flex-wrap:wrap;gap:6px}
+.ptag{border:0;background:var(--warn-bg);color:var(--warn);border-radius:999px;padding:4px 12px;font-size:13.5px;font-weight:700;cursor:pointer}
+.ptag:hover{background:var(--warn);color:#fff}
+.pitems{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;margin:0;font-size:15.5px}
+.pitems dt{font-weight:700;color:var(--muted);font-size:14px;padding-top:1px}
+.pitems dd{margin:0;min-width:0}
+@media (max-width:480px){.pitems{grid-template-columns:1fr;gap:2px}.pitems dd{margin-bottom:8px}}
+.pbasis{margin:0;font-size:12.5px;color:var(--muted)}
+.tasting{background:var(--agave-soft);border-radius:16px;padding:16px 18px;font-size:17px;max-width:65ch}
+.bigbars{display:grid;gap:10px;max-width:440px}
+.bigbars .b{display:grid;grid-template-columns:5em 1fr 1.5em;align-items:center;gap:12px;font-size:15px}
+.bigbars i{height:8px;border-radius:4px;background:var(--sunk);overflow:hidden}
+.bigbars i::after{content:"";display:block;height:100%;width:calc(var(--v)*20%);background:var(--agave);border-radius:4px}
+.check{background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:10px 14px;font-size:14.5px}
+.my{display:grid;gap:12px;background:var(--surface);border-radius:16px;padding:18px}
+.stars{display:flex;gap:4px}
+.stars button{border:0;background:none;font-size:30px;line-height:1;cursor:pointer;color:#cfd6d3;padding:2px}
+.stars button.on{color:var(--star)}
+.my textarea{width:100%;min-height:100px;border:1.5px solid var(--line);border-radius:12px;padding:12px;background:var(--bg);resize:vertical;font-size:16px}
+.my label.t{display:inline-flex;gap:8px;align-items:center;font-size:16px}
+.my .actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.status{font-size:14.5px;color:var(--muted)}
+
+.form{display:grid;gap:12px}
+.form .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.form label{display:grid;gap:5px;font-size:14px;color:var(--muted)}
+.form input,.form select,.form textarea{border:1.5px solid var(--line);border-radius:12px;padding:11px 13px;background:var(--bg);color:var(--ink);font-size:16px}
+.form textarea{min-height:90px}
+.collect{display:grid;gap:12px;background:var(--surface);border-radius:14px;padding:10px 12px}
+.rank{display:flex;gap:10px;align-items:center;flex-wrap:nowrap}
+.lv-pill{flex:none;display:inline-flex;align-items:baseline;gap:4px;background:var(--ink);color:#fff;border-radius:10px;padding:4px 10px;font-size:12px;font-weight:700;letter-spacing:.06em}
+.lv-pill b{font-family:var(--f-display);font-size:20px;font-weight:900;letter-spacing:0;font-variant-numeric:tabular-nums}
+.regs-mini{flex:1;min-width:0;display:flex;gap:4px 12px;flex-wrap:wrap;font-size:13.5px;color:var(--muted)}
+.rm{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.rm b{color:var(--ink);font-weight:900;font-variant-numeric:tabular-nums}
+.toggle-titles{flex:none;border:0;background:transparent;color:var(--agave);border-radius:999px;padding:6px 4px 6px 8px;font-size:13.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.toggle-titles:hover{background:var(--sunk)}
+.chev{font-size:11px}
+.rank-detail{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+.rank-title{font-family:var(--f-display);font-size:20px;font-weight:900;line-height:1.3}
+.rank-next{font-size:14px;color:var(--muted)}
+.rank-next b{color:var(--ink);font-size:16px}
+.meter{height:8px;border-radius:4px;background:var(--sunk);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--agave);border-radius:inherit;transition:width .5s ease}
+.rank-detail .badges{margin-top:4px}
+.badges{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.badges-h{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.06em;margin-right:4px}
+.badge{display:inline-grid;font-size:14px;font-weight:700;background:var(--bg);border:1.5px dashed #cdd6d2;color:#9aa6a1;border-radius:12px;padding:6px 12px;line-height:1.35}
+.badge small{font-size:11.5px;font-weight:400}
+.badge.on{border:1.5px solid var(--agave);background:var(--agave-soft);color:var(--agave)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:40;background:var(--ink);color:#fff;border-radius:16px;padding:14px 22px;font-size:16px;box-shadow:0 12px 30px rgba(0,0,0,.25);max-width:calc(100% - 32px)}
+.toast b{color:#9fe0d6;margin-right:6px}
+@media (prefers-reduced-motion:no-preference){.toast:not([hidden]){animation:pop .3s ease-out}@keyframes pop{from{transform:translate(-50%,16px);opacity:0}}}
+footer{font-size:14px;color:var(--muted);border-top:1px solid var(--line);padding-top:16px;max-width:75ch}
+@media (prefers-reduced-motion:no-preference){.sheet{animation:up .22s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.6}}}
+@media (prefers-reduced-motion:reduce){.card,.chip{transition:none}.card:hover{transform:none}}
+/* scan: photo with label reticle + glass data card */
+.scan-btn{flex:none;width:50px;align-self:stretch;border-radius:14px;background:var(--agave);color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 12px rgba(31,110,102,.28)}
+.scan-btn:hover{background:#185a53}
+.scan-alb{width:46px;background:var(--surface);color:var(--agave);box-shadow:none;border:1.5px solid var(--line)}
+.scan-alb:hover{background:var(--sunk)}
+@media (max-width:420px){.search{gap:6px}.scan-btn{width:44px}.search select{max-width:7.5em}}
+.toast{z-index:60}
+.scanv{position:fixed;inset:0;z-index:50;background:#0b100e;color:#f1f7f4;overflow:hidden}
+.sv-stage{position:absolute;inset:0;display:grid;place-items:center;padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px))}
+.sv-frame{position:relative;width:min(100%,calc((100dvh - 24px) * var(--r,.75)));aspect-ratio:var(--r,.75);border-radius:16px;overflow:hidden;background:#16201c}
+.sv-frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sv-frame svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.sv-br{fill:none;stroke:#fff;stroke-width:3;vector-effect:non-scaling-stroke;stroke-linecap:round;filter:drop-shadow(0 0 3px rgba(0,0,0,.6))}
+.sv-ld{fill:none;stroke:#9fe0d6;stroke-width:1.5;vector-effect:non-scaling-stroke;stroke-dasharray:4 4}
+.sv-scan{position:absolute;left:0;right:0;height:2px;top:10%;background:linear-gradient(90deg,transparent,#9fe0d6,transparent);box-shadow:0 0 16px #9fe0d6;display:none}
+.scanv.busy .sv-scan{display:block;animation:svs 1.5s ease-in-out infinite alternate}
+@keyframes svs{to{top:88%}}
+@media (prefers-reduced-motion:reduce){.scanv.busy .sv-scan{animation:none;top:50%}}
+.sv-x{position:absolute;z-index:2;top:calc(14px + env(safe-area-inset-top,0px));right:max(14px,env(safe-area-inset-right,0px));background:rgba(0,0,0,.45)!important;color:#fff;backdrop-filter:blur(8px)}
+.sv-card{position:absolute;z-index:2;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:520px;margin-inline:auto;max-height:46dvh;overflow:auto;padding:16px 18px;border-radius:18px;background:linear-gradient(180deg,rgba(6,12,10,.16),rgba(6,12,10,.46));backdrop-filter:blur(5px) saturate(1.6);-webkit-backdrop-filter:blur(5px) saturate(1.6);border:1px solid rgba(255,255,255,.24);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 10px 30px rgba(0,0,0,.25);display:grid;gap:10px;text-shadow:0 1px 3px rgba(0,0,0,.75);animation:svin .4s ease-out}
+.sv-card::before{content:"";position:absolute;left:18px;top:0;width:56px;height:3px;border-radius:0 0 3px 3px;background:var(--bc,#9fe0d6)}
+.sv-card.top{bottom:auto;top:calc(70px + env(safe-area-inset-top,0px))}
+@keyframes svin{from{opacity:0;transform:translateY(10px)}}
+.sv-pin{position:absolute;z-index:1;transform:translateY(calc(-100% - 8px));display:flex;gap:8px;align-items:baseline;max-width:78%;padding:5px 11px;border-radius:8px;background:rgba(6,12,10,.4);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);border:1px solid rgba(159,224,214,.7);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.7);animation:svin .5s ease-out}
+.sv-pin.below{transform:translateY(8px)}
+.sv-pin b{font-family:var(--f-display);font-size:15px;font-weight:900}
+.sv-pin span{font-family:var(--f-mono);color:#9fe0d6;font-size:12px}
+@media (prefers-reduced-motion:reduce){.sv-card,.sv-pin{animation:none}}
+.sv-card.min>:not(.sv-head){display:none}
+.sv-head{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;cursor:pointer}
+.sv-card h2{font-size:28px;font-weight:900;color:#fff}
+.sv-card h2 small{color:#c9d8d2}
+.sv-nom{flex:none;text-align:center;border:1.5px solid #9fe0d6;border-radius:10px;padding:4px 10px;line-height:1.15;font-family:var(--f-mono)}
+.sv-nom small{display:block;font-size:10.5px;letter-spacing:.08em;color:#9fe0d6}
+.sv-nom b{font-size:20px;font-weight:500;color:#fff;white-space:nowrap}
+.sv-sub{font-size:14px;color:#c9d8d2;display:flex;gap:6px 12px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.sv-sub .rtag{background:#fff;border-radius:999px;padding:1px 10px}
+.sv-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}
+.sv-facts div{font-size:12.5px;color:#a9bdb5}.sv-facts b{display:block;font-size:15px;font-weight:500;color:#fff;line-height:1.45;overflow-wrap:anywhere}
+.sv-card .bar{color:#c9d8d2}.sv-card .bar i{background:rgba(255,255,255,.16)}.sv-card .bar i::after{background:#9fe0d6}
+.sv-taste{margin:0;font-size:14.5px;color:#e4eee9;line-height:1.6}
+.sv-taste.tq{cursor:pointer}
+.sv-taste.tq:not(.open){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sv-card .bar i{height:4px}
+.sv-card .sv-act .btn{min-height:42px;font-size:15px;padding:8px 14px}
+.sv-card .btn:not(.glass){background:rgba(31,110,102,.82)}
+.sv-tag{justify-self:start;font-size:12.5px;font-weight:700;border-radius:999px;padding:2px 10px}
+.sv-tag.ok{background:#9fe0d6;color:#0c2a25}.sv-tag.ai{background:#ffd9a8;color:#5a3500}
+.sv-warn{font-size:13px;background:rgba(255,217,168,.14);color:#ffd9a8;border-radius:10px;padding:8px 12px}
+.sv-act{display:flex;gap:8px;flex-wrap:wrap}
+.sv-act .btn{flex:1 1 auto;min-height:46px;display:inline-flex;align-items:center;justify-content:center}
+.btn.glass{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.22)}
+@media (max-width:480px){.sv-card{padding:12px 14px;max-height:46dvh}.sv-card h2{font-size:23px}.sv-facts b{font-size:14px}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="appbar">
+      <div class="brandmark">
+        <span class="logo" aria-hidden="true"><svg viewBox="0 0 40 40" width="26" height="26"><g fill="currentColor"><path d="M20 34 C18.6 26 18.4 15 20 4 C21.6 15 21.4 26 20 34Z"/><path d="M20 34 C15.5 28 11.5 20 9 9 C14 17 17.5 25 20 34Z"/><path d="M20 34 C24.5 28 28.5 20 31 9 C26 17 22.5 25 20 34Z"/><path d="M20 34 C13.5 31 7.5 26 3 18 C9.5 23 15 28 20 34Z"/><path d="M20 34 C26.5 31 32.5 26 37 18 C30.5 23 25 28 20 34Z"/></g><rect x="7" y="34" width="26" height="2.4" rx="1.2" fill="currentColor" opacity=".55"/></svg></span>
+        <h1><span class="wm">Tequila</span><span class="db">DB</span></h1>
+      </div>
+      <div class="count" id="count">読み込み中…</div>
+    </div>
+    <div class="search">
+      <input id="q" type="search" placeholder="銘柄・蒸留所・NOMで検索" aria-label="検索">
+      <label class="scan-btn pickwrap" hidden title="ボトルを撮って調べる"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><input type="file" accept="image/*" capture="environment" class="scan-in" aria-label="ボトルを撮って調べる"></label>
+      <label class="scan-btn scan-alb pickwrap" hidden title="アルバムの写真で調べる"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 16l5-5 4 4 3-3 5 5"/><circle cx="15.5" cy="9" r="1.6"/></svg><input type="file" accept="image/*" class="scan-in" aria-label="アルバムの写真で調べる"></label>
+      <select id="sort" aria-label="並び順">
+        <option value="old">創業が古い順</option>
+        <option value="new">創業が新しい順</option>
+        <option value="name">ABC順</option>
+        <option value="rating">自分の評価順</option>
+      </select>
+    </div>
+  </header>
+
+
+  <section class="collect" id="collect" hidden aria-label="コレクション"></section>
+
+  <section class="controls" aria-label="検索と絞り込み">
+
+    <div class="chips" id="regionChips">
+      <button class="chip" data-region="all" aria-pressed="true">すべて</button>
+      <button class="chip r-highlands" data-region="highlands" aria-pressed="false"><i class="dot"></i>ハイランド</button>
+      <button class="chip r-valley" data-region="valley" aria-pressed="false"><i class="dot"></i>バジェ</button>
+      <button class="chip r-other" data-region="other" aria-pressed="false"><i class="dot"></i>ほか</button>
+      <button class="chip" id="triedChip" aria-pressed="false">飲んだもの</button>
+      <button class="chip" id="untriedChip" aria-pressed="false">まだ飲んでいない</button>
+      <button class="chip" id="addBtn" hidden>＋ 銘柄を追加</button>
+    </div>
+  </section>
+
+  <nav class="azbar" id="azbar" hidden aria-label="頭文字で移動"></nav>
+  <main class="grid" id="grid" aria-live="polite"></main>
+  <div class="empty" id="empty" hidden></div>
+
+  <footer>
+    NOMはメキシコのテキーラ規制委員会（CRT）が蒸留所ごとに付ける番号で、ボトルのラベルに必ず書かれています。同じNOMなら同じ蒸留所の製品です。熟成区分：ブランコ（〜2ヶ月未満）／レポサド（2ヶ月〜1年未満）／アネホ（1〜3年未満）／エクストラアネホ（3年以上）。輸入元や熟成期間は変わることがあるため、「要確認」の付いた項目は購入前にラベルや輸入元で確かめてください。味の傾向は目安です。
+    <div id="expWrap" hidden style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px"><button type="button" class="btn" id="expBtn">アプリ用にデータを書き出す</button><span class="status" id="expStatus">銘柄・写真・画面を【1つのファイルにします（あなたにだけ表示）</span></div>
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<div class="scanv" id="scanv" hidden role="dialog" aria-modal="true" aria-label="スキャン結果">
+  <div class="sv-stage"><div class="sv-frame" id="svFrame"><img id="svImg" alt="撮影したボトル"><svg id="svOv" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg><div class="sv-scan"></div><div class="sv-pin" id="svPin" hidden></div></div></div>
+  <button type="button" class="x sv-x" id="svClose" aria-label="閉じる">×</button>
+  <div class="sv-card" id="svCard" aria-live="polite"></div>
+</div>
+<div class="overlay" id="overlay" hidden>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="dTitle"></div>
+</div>
+
+<script src="local-shim.js"></script>
+<script>
+const SEED = [];
+const REG = {highlands:"ハイランド", valley:"バジェ", other:"ほか"};
+const FIELD = {process:"製法",nom:"NOM",lineup:"ラインナップ・熟成",importer:"輸入元",town:"所在地",founded:"創業年",brandSince:"ブランド開始年",distillery:"蒸留所",owner:"所有",ai:"AIによる自動入力（全体）",tasting:"テイスティング",color:"ラベルの色"};
+const state = {brands:SEED.slice(), notes:{}, region:"all", tried:null, q:"", sort:"old", loaded:true, db:null, uid:null, canWrite:null, open:null};
+const $ = s => document.querySelector(s);
+function bc(b){ const c=String(b.color||""); return /^#[0-9a-fA-F]{6}$/.test(c) ? c : "#5f6b67"; }
+function mono(b){
+  if(b.mono) return String(b.mono).slice(0,3);
+  const w=String(b.name||"?").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/^tequila\s+/i,"").split(/\s+/).filter(x=>x && !/^(de|del|la|las|los|mi|y)$/i.test(x));
+  if(w.length>1 && /^\d+$/.test(w[1])) return (w[0][0].toUpperCase()+w[1]).slice(0,3);
+  if(/^\d+$/.test(w[0]||"")) return w[0].slice(0,4);
+  return w.length>1 ? (w[0][0]+w[1][0]).toUpperCase() : (w[0]||"?").slice(0,2).replace(/^./,c=>c.toUpperCase());
+}
+function thumb(b,cls){
+  const c=bc(b);
+  if(b.photo) return `<span class="thumb ${cls}"><img src="${esc(b.photo)}" alt="${esc(b.name)}のボトル写真" loading="lazy"></span>`;
+  const m=mono(b);
+  return `<span class="thumb ${cls} mono-badge${m.length>2?" long":""}" style="background:${c};color:${bt(c)}" aria-hidden="true">${esc(m)}</span>`;
+}
+function bt(hex){ const n=parseInt(hex.slice(1),16), r=(n>>16&255)/255, g=(n>>8&255)/255, bl=(n&255)/255;
+  const L=x=>x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4); const lum=.2126*L(r)+.7152*L(g)+.0722*L(bl);
+  return lum>.36 ? "#121a17" : "#ffffff"; }
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function hay(b){
+  return [b.name,b.nameJa,b.town,b.state,b.distillery,b.nom,b.owner,b.importer,b.tasting,b.story,
+    ...(b.lineup||[]).flatMap(l=>[l.t,l.age,l.cask]),
+    ...(((b.pairing||{}).items)||[]).map(i=>i.foods), ...(((b.pairing||{}).tags)||[])].join(" ").toLowerCase();
+}
+function view(){
+  let list = state.brands.filter(b=>{
+    if(state.region!=="all" && b.region!==state.region) return false;
+    const n = state.notes[b.id];
+    if(state.tried===true && !(n&&n.tried)) return false;
+    if(state.tried===false && n&&n.tried) return false;
+    if(state.q && !hay(b).includes(state.q)) return false;
+    return true;
+  });
+  const yr = b => Number(b.founded) || 9999;
+  if(state.sort==="old") list.sort((a,b)=>yr(a)-yr(b));
+  if(state.sort==="new") list.sort((a,b)=>yr(b)-yr(a));
+  if(state.sort==="name") list.sort((a,b)=>String(a.name).localeCompare(String(b.name),"en",{sensitivity:"base"}));
+  if(state.sort==="rating") list.sort((a,b)=>((state.notes[b.id]||{}).rating||0)-((state.notes[a.id]||{}).rating||0));
+  return list;
+}
+function bars(p, cls){
+  const k=[["agave","アガベ"],["sweet","甘み"],["oak","樽"],["spice","スパイス"]];
+  return k.map(([key,lab])=>`<span class="${cls}"><span>${lab}</span><i style="--v:${Math.max(0,Math.min(5,Number((p||{})[key])||0))}"></i></span>`).join("");
+}
+const RANKS=[
+  {n:0, t:"テキーラ入門"},
+  {n:1, t:"見習いヒマドール"},
+  {n:3, t:"ヒマドール"},
+  {n:6, t:"テキレロ"},
+  {n:10,t:"マエストロ・テキレロ"},
+  {n:15,t:"テキーラマエストロ"},
+  {n:22,t:"グラン・マエストロ"},
+  {n:30,t:"レジェンダ"}
+];
+const REGION_TITLES={highlands:["高地の旅人","ロスアルトス通","ハイランドの主"],valley:["渓谷の旅人","バジェ通","テキーラ渓谷の主"],other:["越境者","辺境の探求者","全州踏破"]};
+function rankOf(n){ let r=RANKS[0], next=null; for(const x of RANKS){ if(n>=x.n) r=x; else { next=x; break; } } return {r,next}; }
+function badgesFor(tried){
+  const tb=state.brands.filter(b=>tried.has(b.id));
+  const mill=b=>String((b.process||{}).mill||"");
+  const noms={}; tb.forEach(b=>{ if(b.nom) noms[b.nom]=(noms[b.nom]||0)+1; });
+  return [
+    {k:"first",t:"はじめの一本",d:"1本飲む",ok:tb.length>=1},
+    {k:"both",t:"高地と谷",d:"ハイランドとバジェを1本ずつ",ok:tb.some(b=>b.region==="highlands")&&tb.some(b=>b.region==="valley")},
+    {k:"old",t:"老舗めぐり",d:"1900年以前創業を3本",ok:tb.filter(b=>Number(b.founded)&&Number(b.founded)<1900).length>=3},
+    {k:"tahona",t:"石臼の味",d:"タオナ製法を3本",ok:tb.filter(b=>mill(b).includes("タオナ")).length>=3},
+    {k:"border",t:"州境を越えて",d:"ハリスコ州以外を1本",ok:tb.some(b=>b.state&&b.state!=="ハリスコ州")},
+    {k:"nom",t:"同じ蒸留所",d:"同じNOMを2本",ok:Object.values(noms).some(v=>v>=2)},
+    {k:"new",t:"ニューウェーブ",d:"2000年以降創業を2本",ok:tb.filter(b=>Number(b.founded)>=2000).length>=2},
+    {k:"all",t:"全銘柄制覇",d:"登録銘柄をすべて",ok:state.brands.length>0 && tb.length>=state.brands.length}
+  ];
+}
+function renderCollect(){
+  const el=$("#collect");
+  if(!(state.uid && state.canWrite!==false)){ el.hidden=true; return; }
+  const tried=new Set(Object.entries(state.notes).filter(([,n])=>n&&n.tried).map(([k])=>k));
+  const ids=new Set(state.brands.map(b=>b.id));
+  const n=[...tried].filter(k=>ids.has(k)).length;
+  const {r,next}=rankOf(n);
+  const pct = next ? Math.round((n-r.n)/(next.n-r.n)*100) : 100;
+  const regs=["highlands","valley","other"].map(k=>{
+    const all=state.brands.filter(b=>b.region===k), got=all.filter(b=>tried.has(b.id)).length;
+    return `<span class="rm r-${k}"><i class="dot"></i>${REG[k]}<b>${got}</b></span>`;
+  }).join("");
+  const bs=badgesFor(tried);
+  el.hidden=false;
+  const open=state.showTitles;
+  el.innerHTML=`<div class="rank">
+      <span class="lv-pill">Lv<b>${n}</b></span>
+      <span class="regs-mini">${regs}</span>
+      <button type="button" class="toggle-titles" id="toggleTitles" aria-expanded="${open}">${open?"閉じる":"称号・実績"}<span class="chev" aria-hidden="true">${open?"▴":"▾"}</span></button>
+    </div>
+    ${open?`<div class="rank-detail">
+      <div class="rank-title">${esc(r.t)}</div>
+      <div class="meter"><i style="width:${pct}%"></i></div>
+      <div class="rank-next">${next?`次の称号まであと <b>${next.n-n}</b> 本`:"最高ランクに到達しました"}</div>
+      <div class="badges"><span class="badges-h">実績 ${bs.filter(b=>b.ok).length}/${bs.length}</span>${bs.map(b=>`<span class="badge${b.ok?" on":""}" title="${esc(b.d)}">${b.ok?"✓ ":""}${esc(b.t)}<small>${esc(b.d)}</small></span>`).join("")}</div>
+    </div>`:""}`;
+  $("#toggleTitles").addEventListener("click",()=>{ state.showTitles=!state.showTitles; try{localStorage.setItem("tq-titles",state.showTitles?"1":"0")}catch(_){} renderCollect(); });
+}
+let toastTimer=null;
+function toast(html){ const t=$("#toast"); t.innerHTML=html; t.hidden=false; clearTimeout(toastTimer); toastTimer=setTimeout(()=>{t.hidden=true;},4200); }
+function render(){
+  renderCollect();
+  const g=$("#grid"), e=$("#empty");
+  const triedN = Object.values(state.notes).filter(n=>n.tried).length;
+  if(!state.loaded){ $("#count").textContent="読み込み中…"; }
+  else $("#count").innerHTML = `<span class="stat"><b>${state.brands.length}</b><span>銘柄</span></span><span class="sep" aria-hidden="true"></span><span class="stat"><b>${triedN}</b><span>飲んだ</span></span>`;
+  if(state.loaded && state.brands.length===0){
+    g.innerHTML=""; e.hidden=false;
+    e.innerHTML = state.db===null
+      ? `<h2>図鑑のデータを開けません</h2>claude.ai にサインインした状態でこのページを開くと、ブランド一覧が表示されます。`
+      : `<h2>まだブランドが登録されていません</h2>「＋ 銘柄を追加」から1本目を登録できます。`;
+    return;
+  }
+  if(!state.loaded){
+    g.innerHTML=""; e.hidden=false;
+    e.innerHTML=`<h2>図鑑を開いています</h2>産地・蒸留所・NOM・熟成樽・テイスティングを30ブランド分読み込み中です。`;
+    return;
+  }
+  const list=view();
+  e.hidden = list.length>0;
+  if(!list.length) e.innerHTML=`<h2>該当するブランドがありません</h2>検索語や絞り込みを変えてみてください。`;
+  const card = b=>{
+    const n=state.notes[b.id]||{};
+    const stars = n.rating ? "★".repeat(n.rating)+"☆".repeat(5-n.rating) : "";
+    return `<button class="card r-${esc(b.region)}" data-id="${esc(b.id)}" style="--bc:${bc(b)}">
+      <div class="row1">${thumb(b,"t-card")}<div class="names"><h3>${esc(b.name)}${b.nameJa?` <small>（${esc(b.nameJa)}）</small>`:""}</h3>${b.mark?`<div class="mark">${esc(b.mark)}</div>`:""}</div>
+      <span class="nom">NOM ${esc(b.nom||"—")}</span></div>
+      <div class="meta"><span class="rtag"><i class="dot"></i>${esc(REG[b.region]||"")}</span><span>${b.town&&b.town!==b.state?esc(b.town)+"・":""}${esc(b.state)}</span><span>創業 <b>${esc(b.founded||"—")}</b></span></div>
+      <div class="bars">${bars(b.profile,"bar")}</div>
+      <div class="mine">${stars?`<span>${stars}</span>`:""}${n.tried?`<span class="tried">飲んだ</span>`:""}</div>
+    </button>`;
+  };
+  const az=$("#azbar");
+  if(state.sort==="name" && list.length){
+    const groups=[]; let cur=null;
+    list.forEach(b=>{ const k=initial(b); if(!cur||cur.k!==k){ cur={k,items:[]}; groups.push(cur);} cur.items.push(b); });
+    g.innerHTML = groups.map(gr=>`<h2 class="letter-h" id="L-${gr.k==="#"?"num":gr.k}">${gr.k}<small>${gr.items.length}</small></h2>`+gr.items.map(card).join("")).join("");
+    const have=new Set(groups.map(x=>x.k));
+    az.hidden=false;
+    az.innerHTML=["#",..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].map(k=>`<button type="button" class="az${have.has(k)?"":" off"}" data-k="${k}" ${have.has(k)?"":"disabled"}>${k}</button>`).join("");
+  } else {
+    az.hidden=true;
+    g.innerHTML = list.map(card).join("");
+  }
+}
+function initial(b){
+  const c=String(b.name||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().charAt(0).toUpperCase();
+  return /[A-Z]/.test(c)?c:"#";
+}
+
+function detail(id){
+  const b = state.brands.find(x=>x.id===id); if(!b) return;
+  state.open=id;
+  const n = state.notes[id]||{};
+  const p = b.process||{};
+  const checks=(b.check||[]).map(k=>FIELD[k]||k);
+  $("#sheet").className = "sheet r-"+b.region; $("#sheet").style.setProperty("--bc",bc(b)); $("#sheet").style.setProperty("--bt",bt(bc(b)));
+  $("#sheet").innerHTML = `
+  <div class="sheet-head">${thumb(b,"t-head")}<div class="names">
+    <h2 id="dTitle">${esc(b.name)}${b.nameJa?` <small>（${esc(b.nameJa)}）</small>`:""}</h2>
+    <div class="en"><span class="rtag"><i class="dot"></i>${esc(REG[b.region]||"")}</span> ・ <span class="mono">NOM ${esc(b.nom||"—")}</span></div></div>
+    <button class="x" id="closeBtn" aria-label="閉じる">×</button></div>
+
+  ${b.photo?`<figure class="bottle"><button type="button" class="bottle-btn" id="bottleZoom" aria-label="ボトル写真を拡大"><img src="${esc(b.photo)}" alt="${esc(b.name)}のボトル写真"></button><figcaption>タップで拡大</figcaption></figure>`:""}
+  <div class="sec"><h3>産地と蒸留所</h3>
+    <dl class="facts">
+      ${b.mark?`<dt>ラベルの目印</dt><dd>${esc(b.mark)}</dd>`:""}
+      <dt>産地</dt><dd><span class="dot"></span> ${esc(REG[b.region]||"")} ／ ${esc(b.town)}（${esc(b.state)}）</dd>
+      <dt>蒸留所</dt><dd>${esc(b.distillery)}</dd>
+      <dt>NOM</dt><dd class="mono">${esc(b.nom||"—")}</dd>
+      <dt>いつから</dt><dd><span class="mono">${esc(b.founded||"—")}</span>年〜（ブランド ${esc(b.brandSince||"—")}）<div class="note-s">${esc(b.foundedNote)}</div></dd>
+      <dt>所有</dt><dd>${esc(b.owner)}</dd>
+      <dt>日本の輸入元</dt><dd>${esc(b.importer)}</dd>
+      <dt>原料</dt><dd>${esc(b.agave)}</dd>
+    </dl></div>
+
+  <div class="sec"><h3>製法</h3>
+    <div class="proc"><div><span>加熱</span>${esc(p.cook||"—")}</div><div><span>搾汁</span>${esc(p.mill||"—")}</div><div><span>蒸留</span>${esc(p.still||"—")}</div></div></div>
+
+  <div class="sec"><h3>ラインナップと熟成樽</h3>
+    <div class="tablewrap"><table><thead><tr><th>種類</th><th>熟成期間</th><th>樽</th></tr></thead><tbody>
+    ${(b.lineup||[]).map(l=>`<tr><td>${esc(l.t)}</td><td>${esc(l.age)}</td><td>${esc(l.cask)}</td></tr>`).join("")}
+    </tbody></table></div></div>
+
+  <div class="sec"><h3>テイスティング</h3>
+    <div class="tasting">${esc(b.tasting)}</div>
+    <div class="bigbars">${bars(b.profile,"b").replace(/<\/i><\/span>/g,'</i><span class="mono"></span></span>')}</div>
+    <p class="note-s" style="margin:0">${esc(b.story)}</p>
+    ${pairingHtml(b)}
+    ${checks.length?`<div class="check">要確認：${checks.map(esc).join("、")}（情報源によって差がある、または国内の取扱状況を確認できていない項目）</div>`:""}
+  </div>
+
+  ${state.assets?`<div class="sec"><h3>ボトル写真</h3>
+    <div class="photo-ctl">
+      <span class="btn pickwrap" id="photoPick">${b.photo?"写真を差し替える":"写真を追加"}<input id="photoIn" type="file" accept="image/*" aria-label="ボトル写真を選ぶ"></span>
+      ${b.photo?`<button type="button" class="btn ghost" id="photoDel">写真を外す</button>`:""}
+      <span class="status" id="photoStatus">自分で撮ったボトルの写真を1枚。一覧と詳細に表示されます。</span>
+    </div></div>`:""}
+  <div class="sec"><h3>わたしのメモ</h3>
+    <div class="my" id="my">
+      ${(state.uid && state.canWrite!==false) ? `
+      <div class="stars" role="radiogroup" aria-label="評価">${[1,2,3,4,5].map(i=>`<button type="button" data-star="${i}" class="${(n.rating||0)>=i?"on":""}" aria-label="${i}点">★</button>`).join("")}</div>
+      <label class="t"><input type="checkbox" id="myTried" ${n.tried?"checked":""}> 飲んだ</label>
+      <textarea id="myNote" placeholder="香り・味・飲んだ場所や飲み方など">${esc(n.note||"")}</textarea>
+      <div class="actions"><button class="btn" id="saveNote" type="button">メモを保存</button><span class="status" id="noteStatus">${n.updatedAt?"最終保存 "+esc(new Date(n.updatedAt).toLocaleDateString("ja-JP")):"メモはあなただけに見えます"}</span></div>`
+      : `<span class="status">評価や飲んだ記録の保存は、このページの持ち主と編集できる人だけが使えます。</span>`}
+    </div></div>`;
+  // fill bigbar numbers
+  [...$("#sheet").querySelectorAll(".bigbars .b")].forEach((el,i)=>{
+    const k=["agave","sweet","oak","spice"][i]; el.querySelector(".mono").textContent=(b.profile||{})[k]??"–";
+  });
+  $("#overlay").hidden=false;
+  document.body.style.overflow="hidden";
+  $("#closeBtn").focus();
+  let pending = n.rating||0;
+  $("#sheet").querySelectorAll("[data-star]").forEach(btn=>btn.addEventListener("click",()=>{
+    const v=Number(btn.dataset.star); pending = (pending===v?0:v);
+    $("#sheet").querySelectorAll("[data-star]").forEach(x=>x.classList.toggle("on",Number(x.dataset.star)<=pending));
+  }));
+  const bz=$("#bottleZoom");
+  if(bz) bz.addEventListener("click",()=>{
+    const lb=document.createElement("div"); lb.className="lightbox"; lb.setAttribute("role","dialog"); lb.setAttribute("aria-label","ボトル写真");
+    lb.innerHTML=`<img src="${esc(b.photo)}" alt="${esc(b.name)}のボトル写真"><button type="button" class="x lb-x" aria-label="閉じる">×</button>`;
+    const close=()=>{ lb.remove(); document.removeEventListener("keydown",onKey,true); bz.focus(); };
+    const onKey=e=>{ if(e.key==="Escape"){ e.stopPropagation(); close(); } };
+    lb.addEventListener("click",close); document.addEventListener("keydown",onKey,true);
+    document.body.appendChild(lb); lb.querySelector(".lb-x").focus();
+  });
+  const pin=$("#photoIn");
+  const pick=$("#photoPick");
+  if(pick && pin) pin.addEventListener("click", ()=>{
+    $("#photoStatus").textContent="写真を選んでください。選ぶ画面が開かない場合は、このページをChromeなどのブラウザで開くと追加できます。";
+  });
+  if(pin) pin.addEventListener("change", async()=>{
+    const f=pin.files&&pin.files[0]; if(!f) return;
+    const st=$("#photoStatus"); st.textContent="写真を縮小しています…";
+    try{
+      const blob=await shrink(f);
+      st.textContent="アップロード中…";
+      const up=await state.assets.upload(blob);
+      const old=b.photoId;
+      await saveBrand(b,{photo:up.url, photoId:up.id});
+      if(old){ try{ await state.assets.delete(old); }catch(_){ } }
+      st.textContent="写真を保存しました";
+      setTimeout(()=>{ if(state.open===id) detail(id); },300);
+    }catch(e){ st.textContent = (e&&e.code==="invalid_argument") ? "写真を保存する権限がありません。" : "写真を保存できませんでした。別の写真か、少し時間をおいて試してください。"; }
+    pin.value="";
+  });
+  const pdel=$("#photoDel");
+  if(pdel) pdel.addEventListener("click", async()=>{
+    const st=$("#photoStatus"); pdel.disabled=true; st.textContent="外しています…";
+    try{
+      const old=b.photoId;
+      await saveBrand(b,{photo:"", photoId:""});
+      if(old){ try{ await state.assets.delete(old); }catch(_){ } }
+      setTimeout(()=>{ if(state.open===id) detail(id); },300);
+    }catch(e){ st.textContent="外せませんでした。もう一度試してください。"; pdel.disabled=false; }
+  });
+  const save=$("#saveNote");
+  if(save) save.addEventListener("click", async()=>{
+    save.disabled=true; $("#noteStatus").textContent="保存中…";
+    try{
+      await state.db.collection("data/users/"+state.uid).doc(id).set({
+        rating:pending, tried:$("#myTried").checked, note:$("#myNote").value.slice(0,4000), updatedAt:new Date().toISOString()});
+      $("#noteStatus").textContent="保存しました";
+    }catch(err){ $("#noteStatus").textContent="保存できませんでした。時間をおいてもう一度試してください。"; }
+    save.disabled=false;
+  });
+}
+async function shrink(file){
+  const url=URL.createObjectURL(file);
+  try{
+    const img=await new Promise((res,rej)=>{const i=new Image(); i.onload=()=>res(i); i.onerror=rej; i.src=url;});
+    const max=1000, k=Math.min(1, max/Math.max(img.naturalWidth,img.naturalHeight));
+    const cv=document.createElement("canvas"); cv.width=Math.round(img.naturalWidth*k); cv.height=Math.round(img.naturalHeight*k);
+    cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+    return await new Promise((res,rej)=>cv.toBlob(b=>b?res(b):rej(new Error("encode")),"image/jpeg",0.85));
+  } finally { URL.revokeObjectURL(url); }
+}
+async function saveBrand(b, patch){
+  const full = Object.assign({}, b, patch);
+  await state.db.collection("brands").doc(b.id).set(full);
+  const i=state.brands.findIndex(x=>x.id===b.id); if(i>=0) state.brands[i]=full;
+  render();
+}
+function pairingHtml(b){
+  const pr=b.pairing; if(!pr||!Array.isArray(pr.items)||!pr.items.length) return "";
+  return `<div class="pairing">
+    <h4>合う料理</h4>
+    ${Array.isArray(pr.tags)&&pr.tags.length?`<div class="ptags">${pr.tags.map(t=>`<button type="button" class="ptag" data-food="${esc(t)}">${esc(t)}</button>`).join("")}</div>`:""}
+    <dl class="pitems">${pr.items.map(i=>`<dt>${esc(i.t)}</dt><dd>${esc(i.foods)}</dd>`).join("")}</dl>
+    ${pr.why?`<p class="note-s" style="margin:0">${esc(pr.why)}</p>`:""}
+    <p class="pbasis">${pr.basis==="brand"?`出典：${esc(pr.src||"ブランド・専門家の提案")}`:"このテキーラの味の傾向から提案"}</p>
+  </div>`;
+}
+function closeDetail(){ $("#overlay").hidden=true; document.body.style.overflow=""; const id=state.open; state.open=null;
+  const c=id && document.querySelector(`.card[data-id="${CSS.escape(id)}"]`); if(c) c.focus(); }
+
+function addForm(){
+  state.open="__add";
+  $("#sheet").className="sheet r-other"; $("#sheet").style.setProperty("--bc","#1f6e66"); $("#sheet").style.setProperty("--bt","#ffffff");
+  $("#sheet").innerHTML=`<div class="sheet-head"><div><h2 id="dTitle">銘柄を追加</h2><div class="en">図鑑に新しいブランドを登録します</div></div><button class="x" id="closeBtn" aria-label="閉じる">×</button></div>
+  <form class="form sec" id="addForm">
+    <div class="autofill">
+      <label>ブランド名（英字）<input id="fName" required placeholder="例：Cascahuín、Mijenta、Lalo"></label>
+      <button type="button" class="btn" id="fAuto" hidden>✦ 自動入力</button>
+    </div>
+    <p class="status" id="fAutoStatus" style="margin:0">ブランド名を入れて「自動入力」を押すと、Claudeが残りの項目を下書きします。</p>
+    <div class="two">
+      <label>ブランド名（カナ）<input id="fJa" required></label>
+      <label>産地区分<select id="fReg"><option value="highlands">ハイランド</option><option value="valley">バジェ</option><option value="other">ほかの州・地域</option></select></label>
+      <label>州<input id="fState" value="ハリスコ州"></label>
+      <label>町<input id="fTown"></label>
+      <label>蒸留所<input id="fDist"></label>
+      <label>NOM<input id="fNom" inputmode="numeric"></label>
+      <label>創業年<input id="fFounded" inputmode="numeric"></label>
+      <label>所有<input id="fOwner"></label>
+      <label>日本の輸入元<input id="fImp"></label>
+      <label>ラベルの色<input id="fColor" type="color" value="#1f6e66"></label>
+    </div>
+    <label>ラインナップ（1行に「種類|熟成期間|樽」）<textarea id="fLine" placeholder="レポサド|6ヶ月|使用済みバーボン樽"></textarea></label>
+    <label>テイスティング<textarea id="fTaste"></textarea></label>
+    <div class="actions" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn" type="submit" id="fSubmit">登録する</button><span class="status" id="fStatus"></span></div>
+  </form>`;
+  $("#overlay").hidden=false; document.body.style.overflow="hidden";
+  let extra = {};
+  if(state.sample){ $("#fAuto").hidden=false; } else { $("#fAutoStatus").hidden=true; }
+  $("#fAuto").addEventListener("click", ()=>autofill(v=>{extra=v;}));
+  $("#addForm").addEventListener("submit", async ev=>{
+    ev.preventDefault();
+    const name=$("#fName").value.trim(); if(!name) return;
+    const id=(name.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"brand")+"-"+Date.now().toString(36);
+    const doc={id,name,nameJa:$("#fJa").value.trim(),region:$("#fReg").value,state:$("#fState").value.trim(),town:$("#fTown").value.trim(),
+      distillery:$("#fDist").value.trim(),nom:$("#fNom").value.trim(),founded:Number($("#fFounded").value)||null,foundedNote:"",brandSince:"",
+      owner:$("#fOwner").value.trim(),importer:$("#fImp").value.trim()||"要確認",agave:"",process:{},
+      lineup:$("#fLine").value.split("\n").map(s=>s.trim()).filter(Boolean).map(s=>{const [t,age,cask]=s.split("|");return {t:t||"",age:age||"",cask:cask||""};}),
+      color:$("#fColor").value,tasting:$("#fTaste").value.trim(),profile:{},story:"",check:[],addedBy:state.uid||null};
+    if(extra.ai){
+      Object.assign(doc,{foundedNote:extra.foundedNote||"",brandSince:extra.brandSince||"",agave:extra.agave||"",process:extra.process||{},profile:extra.profile||{},story:extra.story||""});
+      doc.check=["ai",...(extra.check||[]).filter(k=>k!=="ai")];
+    }
+    $("#fSubmit").disabled=true; $("#fStatus").textContent="登録中…";
+    try{ await state.db.collection("brands").doc(id).set(doc); closeDetail(); }
+    catch(err){ $("#fStatus").textContent = err&&err.code==="invalid_argument" ? "この図鑑に追加する権限がありません。" : "登録できませんでした。もう一度試してください。"; $("#fSubmit").disabled=false; }
+  });
+  $("#fName").focus();
+}
+
+const AI_EXAMPLE = SEED.find(b=>b.id==="siete-leguas");
+async function autofill(setExtra){
+  const name=$("#fName").value.trim(), st=$("#fAutoStatus"), btn=$("#fAuto");
+  if(!name){ st.textContent="先にブランド名を入れてください。"; $("#fName").focus(); return; }
+  const ex = Object.assign({}, AI_EXAMPLE); delete ex.id;
+  const prompt = `あなたはテキーラの専門家です。テキーラのブランド「${name}」について、わかっている事実をもとに下のJSONを1つだけ返してください。値はすべて日本語（ブランド名nameは英字の正式表記）。
+ルール:
+- 確信がない値は推測で埋めず、空文字にして、そのフィールド名を check 配列に入れる。
+- region は "highlands"（ロスアルトス等の高地）、"valley"（テキーラ渓谷・アマティタン・エル・アレナル等）、"other"（ハリスコ州以外やグアダラハラ等）のどれか。
+- nom は数字の文字列。founded は蒸留所または家系が造り始めた西暦（数値、不明なら null）。brandSince はブランド開始年の文字列。
+- importer は日本の正規輸入元を確信できる場合のみ。わからなければ "要確認" とし check に "importer" を入れる。
+- lineup は {t:種類, age:熟成期間, cask:樽} の配列。profile は agave/sweet/oak/spice を1〜5の整数で。
+- color はボトルやラベルの印象に近い "#rrggbb"。
+- そのブランドがテキーラとして実在するか確信できない場合は {"unknown": true} だけを返す。
+出力形式の例（別ブランドのもの。値をコピーしないこと）:
+${JSON.stringify(ex)}`;
+  btn.disabled=true; st.textContent="Claudeが調べています…（30秒ほどかかることがあります）";
+  try{
+    const r = await state.sample.json(prompt, {modelTier:"default"});
+    if(!r || typeof r!=="object" || r.unknown){ st.textContent="このブランドの情報を見つけられませんでした。綴りを確かめるか、手で入力してください。"; return; }
+    const set=(id,v)=>{ if(v!==undefined && v!==null && v!=="") $(id).value=v; };
+    set("#fName", r.name); set("#fJa", r.nameJa);
+    if(["highlands","valley","other"].includes(r.region)) $("#fReg").value=r.region;
+    set("#fState", r.state); set("#fTown", r.town); set("#fDist", r.distillery); set("#fNom", r.nom);
+    set("#fFounded", r.founded); set("#fOwner", r.owner); set("#fImp", r.importer);
+    if(/^#[0-9a-fA-F]{6}$/.test(String(r.color||""))) $("#fColor").value=r.color;
+    if(Array.isArray(r.lineup)) $("#fLine").value=r.lineup.map(l=>[l.t,l.age,l.cask].map(x=>String(x??"").replace(/\|/g,"／")).join("|")).join("\n");
+    set("#fTaste", r.tasting);
+    const prof={}; ["agave","sweet","oak","spice"].forEach(k=>{const n=Math.round(Number((r.profile||{})[k])); if(n>=1&&n<=5) prof[k]=n;});
+    setExtra({ai:true, foundedNote:String(r.foundedNote||""), brandSince:String(r.brandSince||""), agave:String(r.agave||""),
+      process:{cook:String((r.process||{}).cook||""),mill:String((r.process||{}).mill||""),still:String((r.process||{}).still||"")},
+      profile:prof, story:String(r.story||""), check:Array.isArray(r.check)?r.check.map(String).slice(0,12):[]});
+    const unsure=(Array.isArray(r.check)?r.check:[]).map(k=>FIELD[k]||k);
+    st.textContent = "下書きを入れました。Claudeの知識からの内容なので、ラベルや公式情報で確かめてから登録してください。" + (unsure.length?" 自信のない項目："+unsure.join("、"):"");
+  }catch(e){
+    const msg={not_granted:"Claudeの利用が許可されなかったため、自動入力は使えません。",sampling_disabled:"このアカウントでは自動入力を使えません。",rate_limited:"利用が混み合っています。少し時間をおいてもう一度押してください。",invalid_json:"うまく読み取れませんでした。もう一度押してください。",refused:"このブランドについては下書きを作れませんでした。手で入力してください。"};
+    st.textContent = msg[e&&e.code] || "自動入力に失敗しました。もう一度押すか、手で入力してください。";
+    if(e && ["not_granted","sampling_disabled","not_declared","capability_disabled","capability_removed"].includes(e.code)){ btn.hidden=true; state.sample=null; }
+  }finally{ btn.disabled=false; }
+}
+
+// ---- scan: photo -> Claude reads label -> match DB -> overlay ----
+const SCAN_EX=[["extra anejo","エクストラアネホ"],["cristalino","クリスタリーノ"],["reposado","レポサド"],["anejo","アネホ"],["blanco","ブランコ"],["plata","ブランコ"],["silver","ブランコ"],["joven","ホベン"],["gold","ゴールド"]];
+const nrm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+let scanURL=null, scanSeq=0, svTop=false;
+function svPin(box,name,nom){
+  const p=$("#svPin");
+  if(!name||!Array.isArray(box)||box.length!==4||box.some(v=>typeof v!=="number"||!isFinite(v))){ p.hidden=true; return; }
+  const [x,y,w,h]=box.map(v=>Math.max(0,Math.min(1,v))*100), below=y<12;
+  p.style.left=Math.min(x,60)+"%"; p.style.top=(below?Math.min(96,y+h):y)+"%";
+  p.classList.toggle("below",below);
+  p.innerHTML=`<b>${esc(name)}</b>${nom?`<span>NOM ${esc(nom)}</span>`:""}`; p.hidden=false;
+}
+function exJa(e){ const k=nrm(e); for(const [a,j] of SCAN_EX) if(k.includes(a)) return j; return e?String(e):""; }
+function exRow(b,ja){
+  if(!ja) return null; const al=ja==="ブランコ"?["ブランコ","プラタ","シルバー"]:[ja];
+  return (b.lineup||[]).find(l=>al.some(a=>String(l.t).includes(a)) && (ja!=="アネホ"||!String(l.t).includes("エクストラ")))||null;
+}
+function scanMatch(ai){
+  if(ai.match_id){ const b=state.brands.find(x=>x.id===ai.match_id); if(b) return b; }
+  const h=" "+nrm([ai.brand,ai.label_text].join(" "))+" "; let best=null, bl=0;
+  for(const b of state.brands){ const n=nrm(b.name).replace(/^tequila /,""); if(n.length>1 && h.includes(" "+n+" ") && n.length>bl){ best=b; bl=n.length; } }
+  if(best) return best;
+  const ln=String(ai.nom||"").replace(/\D/g,"");
+  if(ln){ const c=state.brands.filter(b=>b.nom===ln); if(c.length===1) return c[0]; }
+  return null;
+}
+const againBtn=()=>`<span class="btn glass pickwrap">もう一度撮る<input type="file" accept="image/*" capture="environment" class="scan-in" aria-label="もう一度撮る"></span><span class="btn glass pickwrap">アルバムから<input type="file" accept="image/*" class="scan-in" aria-label="アルバムから選ぶ"></span>`;
+function scanOpen(){ $("#scanv").hidden=false; document.body.style.overflow="hidden"; $("#svClose").focus(); }
+function scanClose(){ $("#scanv").hidden=true; scanSeq++; $("#scanv").classList.remove("busy"); if($("#overlay").hidden) document.body.style.overflow=""; }
+function svDraw(box){
+  const s=$("#svOv");
+  if(!Array.isArray(box)||box.length!==4||box.some(v=>typeof v!=="number"||!isFinite(v))){ s.innerHTML=""; return; }
+  let [x,y,w,h]=box.map(v=>Math.max(0,Math.min(1,v))*100); w=Math.min(w,100-x); h=Math.min(h,100-y);
+  if(w<2||h<2){ s.innerHTML=""; return; }
+  const L=Math.min(w,h)*.25, c=(px,py,dx,dy)=>`<path class="sv-br" d="M${px} ${py+dy*L}V${py}H${px+dx*L}"/>`;
+  s.innerHTML=c(x,y,1,1)+c(x+w,y,-1,1)+c(x,y+h,1,-1)+c(x+w,y+h,-1,-1)+(svTop?`<path class="sv-ld" d="M${x+w/2} ${y}V0"/>`:`<path class="sv-ld" d="M${x+w/2} ${y+h}V100"/>`);
+}
+function scanMsg(t,body,again){ $("#svCard").className="sv-card"; $("#svCard").style.removeProperty("--bc"); $("#svCard").innerHTML=`<div class="sv-head"><h2>${esc(t)}</h2></div>${body?`<p class="sv-taste">${esc(body)}</p>`:""}${again?`<div class="sv-act">${againBtn()}</div>`:""}`; }
+async function scanRun(file){
+  const my=++scanSeq; scanOpen(); $("#svOv").innerHTML=""; $("#svPin").hidden=true; svTop=false;
+  scanMsg("写真を読み込み中…");
+  let blob; try{ blob=await shrink(file); }catch(_){ scanMsg("写真を開けませんでした","別の写真で試してください。",true); return; }
+  if(scanURL) URL.revokeObjectURL(scanURL); scanURL=URL.createObjectURL(blob);
+  const img=$("#svImg"); img.src=scanURL; try{ await img.decode(); }catch(_){}
+  $("#svFrame").style.setProperty("--r", String((img.naturalWidth/img.naturalHeight)||.75));
+  if(my!==scanSeq) return;
+  $("#scanv").classList.add("busy");
+  scanMsg("ラベルを鑑定中…",`Claudeがラベルを読んで、図鑑の${state.brands.length}銘柄と照らし合わせています。`);
+  const cands=state.brands.map(b=>`${b.id}=${b.name}${b.nom?" (NOM "+b.nom+")":""}`).join("\n");
+  const prompt=`あなたはテキーラの専門家です。添付写真に写っているテキーラのボトル／ラベルを読み取ってください。
+下は図鑑に登録されている銘柄の一覧（id=ブランド名）です。写真の銘柄が一覧にあれば、そのidを match_id に入れてください。一覧にない、または確信がなければ match_id は空文字にしてください。
+${cands}
+JSONを1つだけ返してください:
+{"brand":"ラベルのブランド名（英字の正式表記。テキーラが写っていなければ空文字）","match_id":"","expression":"Blanco / Reposado / Añejo / Extra Añejo / Cristalino / Joven / その他 のどれか（読めなければ空文字）","nom":"ラベルに印字されたNOM番号の数字（読めなければ空文字）","label_text":"ラベルから読めた主な文字","notes":"一覧にない場合だけ、この銘柄の特徴を日本語60字以内。知らなければ空文字","confidence":0から1の数値,"box":[x,y,幅,高さ]}
+boxはラベル部分の位置で、画像の幅・高さに対する0〜1の割合。推測で事実を作らないこと。`;
+  try{
+    const ai=await state.sample.json(prompt,{images:[blob],modelTier:"default"});
+    if(my!==scanSeq) return;
+    scanShow(ai&&typeof ai==="object"?ai:{});
+  }catch(e){
+    if(my!==scanSeq) return;
+    const m={rate_limited:"混み合っています。少し待ってからもう一度撮ってください。",not_granted:"Claudeの利用が許可されなかったため、鑑定できません。",refused:"この写真は鑑定できませんでした。"};
+    scanMsg("鑑定できませんでした", m[e&&e.code]||"もう一度撮ってみてください。", true);
+  }finally{ if(my===scanSeq) $("#scanv").classList.remove("busy"); }
+}
+function scanShow(ai){
+  const card=$("#svCard"), ja=exJa(ai.expression), b=(ai.brand||ai.match_id)?scanMatch(ai):null;
+  svTop = Array.isArray(ai.box)&&ai.box.length===4&&typeof ai.box[1]==="number"&&typeof ai.box[3]==="number"&&(ai.box[1]+ai.box[3]/2)>0.55;
+  svDraw(ai.box);
+  if(!ai.brand && !b){ scanMsg("ラベルが見つかりません","テキーラのラベルを正面から、明るいところで大きめに撮ってみてください。",true); return; }
+  const canW = !!(state.db && state.uid && state.canWrite!==false);
+  card.className="sv-card"+(svTop?" top":"");
+  if(!b){
+    card.style.setProperty("--bc","#ffd9a8");
+    card.innerHTML=`<div class="sv-head"><div><h2>${esc(ai.brand)}</h2><div class="sv-sub">${ja?`<span>${esc(ja)}</span>`:""}${ai.nom?`<span class="mono">NOM ${esc(ai.nom)}</span>`:""}</div></div></div>
+      <span class="sv-tag ai">図鑑に未登録・AI推定</span>
+      ${ai.notes?`<p class="sv-taste">${esc(ai.notes)}</p>`:""}
+      <div class="sv-act">${canW?`<button type="button" class="btn" id="svAdd">図鑑に追加</button>`:""}${againBtn()}</div>`;
+    const a=$("#svAdd"); if(a) a.onclick=()=>{ scanClose(); addForm(); $("#fName").value=String(ai.brand||""); };
+  } else {
+    const n=state.notes[b.id]||{}, row=exRow(b,ja), ln=String(ai.nom||"").replace(/\D/g,"");
+    const warn = ln && /^\d+$/.test(String(b.nom||"")) && ln!==b.nom ? `<div class="sv-warn">ラベルのNOMは ${esc(ln)}、図鑑は ${esc(b.nom)} です。造っている蒸留所が変わった可能性があります。</div>` : "";
+    const conf = typeof ai.confidence==="number" ? ` ・ 確信度 ${Math.round(Math.max(0,Math.min(1,ai.confidence))*100)}%` : "";
+    card.style.setProperty("--bc",bc(b));
+    card.innerHTML=`<div class="sv-head" role="button" tabindex="0" aria-label="カードをたたむ・広げる"><div><h2>${esc(b.name)}${b.nameJa?` <small>${esc(b.nameJa)}</small>`:""}</h2>
+        <div class="sv-sub r-${esc(b.region)}"><span class="rtag"><i class="dot"></i>${esc(REG[b.region]||"")}</span>${ja?`<span>${esc(ja)}</span>`:""}${n.rating?`<span style="color:var(--star)">${"★".repeat(n.rating)}</span>`:""}${n.tried?`<span>飲んだ</span>`:""}</div></div>
+        <div class="sv-nom"><small>NOM</small><b>${esc(b.nom||"—")}</b></div></div>
+      <div class="sv-facts">
+        <div>蒸留所<b>${esc(b.distillery||"—")}</b></div>
+        <div>産地<b>${esc(b.town||"")}${b.state&&b.town!==b.state?"・"+esc(b.state):""}</b></div>
+        <div>創業<b>${esc(b.founded||"—")}</b></div>
+        <div>${row?esc(row.t):"原料"}<b>${row?esc([row.age,row.cask].filter(x=>x&&x!=="—").join("・")||"—"):esc(b.agave||"—")}</b></div>
+      </div>
+      <div class="bars">${bars(b.profile,"bar")}</div>
+      ${b.tasting?`<p class="sv-taste tq" title="タップで全文">${esc(b.tasting)}</p>`:""}
+      ${warn}
+      <span class="sv-tag ok">図鑑と一致${conf}</span>
+      <div class="sv-act"><button type="button" class="btn" id="svOpen">詳しく見る</button>${canW?`<button type="button" class="btn glass" id="svTried" aria-pressed="${n.tried?"true":"false"}">${n.tried?"飲んだ ✓":"飲んだに記録"}</button>`:""}${againBtn()}</div>`;
+    $("#svOpen").onclick=()=>{ scanClose(); detail(b.id); };
+    const t=$("#svTried");
+    if(t) t.onclick=async()=>{
+      t.disabled=true; const cur=state.notes[b.id]||{}, now=!cur.tried;
+      try{ await state.db.collection("data/users/"+state.uid).doc(b.id).set({rating:cur.rating||0,note:cur.note||"",tried:now,updatedAt:new Date().toISOString()});
+        t.textContent=now?"飲んだ ✓":"飲んだに記録"; t.setAttribute("aria-pressed",String(now)); }
+      catch(_){ t.textContent="保存できませんでした"; }
+      t.disabled=false;
+    };
+    const hd=card.querySelector(".sv-head");
+    hd.onclick=()=>card.classList.toggle("min");
+    hd.onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); card.classList.toggle("min"); } };
+    const tt=card.querySelector(".sv-taste.tq"); if(tt) tt.onclick=()=>tt.classList.toggle("open");
+  }
+  svPin(ai.box, b?b.name:ai.brand, b?b.nom:String(ai.nom||"").replace(/\D/g,""));
+}
+document.addEventListener("change",e=>{
+  const i=e.target.closest && e.target.closest(".scan-in"); if(!i) return;
+  const f=i.files&&i.files[0]; i.value=""; if(f && state.sample) scanRun(f);
+});
+$("#svClose").addEventListener("click",scanClose);
+document.addEventListener("keydown",e=>{ if(e.key==="Escape" && !$("#scanv").hidden){ e.stopPropagation(); scanClose(); } },true);
+
+async function exportAll(btn){
+  const st=$("#expStatus"); btn.disabled=true; st.textContent="写真を集めています…";
+  try{
+    const dl=await claude.use("downloads"); if(!dl){ st.textContent="この画面では書き出せません。ブラウザかパソコンで開いてください。"; return; }
+    const photos={};
+    for(const b of state.brands){ const u=String(b.photo||""); if(u.startsWith("/_blob/") && !photos[u]){ try{ const r=await fetch(u); const bl=await r.blob(); photos[u]=await new Promise((res,rej)=>{ const fr=new FileReader(); fr.onload=()=>res(fr.result); fr.onerror=rej; fr.readAsDataURL(bl); }); }catch(_){} } }
+    let page=""; try{ const r=await fetch(location.href); if(r.ok) page=await r.text(); }catch(_){}
+    if(!page) page=document.documentElement.outerHTML;
+    const out={app:"tequila-db",exportedAt:new Date().toISOString(),brands:state.brands,photos,page};
+    st.textContent="保存の確認を出しています…";
+    await dl.save({filename:"tequila-db-export.json",data:new Blob([JSON.stringify(out)],{type:"application/json"})});
+    st.textContent="書き出しました。このファイルをClaudeに渡してください。";
+  }catch(e){
+    st.textContent = e&&e.code==="declined" ? "保存をキャンセルしました。" : e&&e.code==="host_unavailable" ? "このアプリでは保存できません。ブラウザかパソコンで開いてください。" : "書き出せませんでした："+((e&&e.message)||"不明なエラー");
+  }finally{ btn.disabled=false; }
+}
+$("#expBtn").addEventListener("click",e=>exportAll(e.currentTarget));
+
+// events
+$("#q").addEventListener("input",e=>{state.q=e.target.value.trim().toLowerCase(); render();});
+$("#sort").addEventListener("change",e=>{state.sort=e.target.value; render(); try{localStorage.setItem("tq-sort",state.sort)}catch(_){}});
+$("#regionChips").addEventListener("click",e=>{
+  const c=e.target.closest(".chip"); if(!c) return;
+  if(c.id==="addBtn") return addForm();
+  if(c.id==="triedChip"||c.id==="untriedChip"){
+    const v = c.id==="triedChip";
+    state.tried = state.tried===v ? null : v;
+    $("#triedChip").setAttribute("aria-pressed",state.tried===true); $("#untriedChip").setAttribute("aria-pressed",state.tried===false);
+  } else {
+    state.region=c.dataset.region;
+    document.querySelectorAll("[data-region]").forEach(x=>x.setAttribute("aria-pressed",x===c));
+  }
+  render();
+});
+$("#azbar").addEventListener("click",e=>{
+  const b=e.target.closest(".az"); if(!b||b.disabled) return;
+  const t=document.getElementById("L-"+(b.dataset.k==="#"?"num":b.dataset.k));
+  if(t) t.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth", block:"start"});
+});
+$("#grid").addEventListener("click",e=>{const c=e.target.closest(".card"); if(c) detail(c.dataset.id);});
+$("#overlay").addEventListener("click",e=>{
+  const pt=e.target.closest(".ptag");
+  if(pt){ const q=pt.dataset.food; $("#q").value=q; state.q=q.toLowerCase(); closeDetail(); render(); window.scrollTo({top:0}); return; } if(e.target.id==="overlay"||e.target.closest("#closeBtn")) closeDetail(); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape" && !$("#overlay").hidden) closeDetail(); });
+try{state.showTitles=localStorage.getItem("tq-titles")==="1";}catch(_){}
+try{const s=localStorage.getItem("tq-sort"); if(s){state.sort=s; $("#sort").value=s;}}catch(_){}
+
+render();
+
+(async()=>{
+  const [db,user,sample,assets] = await Promise.all([claude.use("db"), claude.use("user"), claude.use("sample"), claude.use("assets")]);
+  state.sample = sample; state.assets = db ? assets : null;
+  if(sample){ try{ const lim=await sample.limits(); if(lim && lim.images) document.querySelectorAll(".scan-btn").forEach(x=>x.hidden=false); }catch(_){} }
+  state.db=db;
+  if(!db){ render(); return; }
+  if(user){
+    try{ state.uid = await user.id(); }catch(_){}
+    let cw=null; try{ cw = await user.can("data.write"); }catch(_){}
+    state.canWrite=cw;
+    $("#addBtn").hidden = (cw===false);
+    
+  }
+  db.collection("brands").onSnapshot(snap=>{
+    if(snap.empty) return; // keep the built-in list
+    const seedById = new Map(SEED.map(b=>[b.id,b]));
+    const fromDb = snap.docs.map(d=>{ const b={id:d.id,...d.data()}; const s=seedById.get(b.id); if(s){ for(const k of ["photo","mark"]){ if(!b[k] && s[k]) b[k]=s[k]; } } return b; });
+    const ids = new Set(fromDb.map(b=>b.id));
+    state.brands = fromDb.concat(SEED.filter(b=>!ids.has(b.id)));
+    render();
+  }, ()=>{ render(); });
+  if(state.uid){
+    db.collection("data/users/"+state.uid).onSnapshot(snap=>{
+      const m={}; snap.docs.forEach(d=>m[d.id]=d.data());
+      const cnt=o=>Object.values(o).filter(n=>n&&n.tried).length;
+      const before=cnt(state.notes), after=cnt(m), first=!state.notesLoaded;
+      const prevBadges=first?null:new Set(badgesFor(new Set(Object.entries(state.notes).filter(([,n])=>n&&n.tried).map(([k])=>k))).filter(b=>b.ok).map(b=>b.k));
+      state.notes=m; state.notesLoaded=true; render();
+      if(!first && after>before){
+        const a=rankOf(before).r, b=rankOf(after).r;
+        const nb=badgesFor(new Set(Object.entries(m).filter(([,n])=>n&&n.tried).map(([k])=>k))).filter(x=>x.ok&&!prevBadges.has(x.k));
+        if(b!==a) toast(`<b>称号アップ！</b> Lv ${after}「${esc(b.t)}」`);
+        else if(nb.length) toast(`<b>実績解除</b> ${esc(nb[0].t)}`);
+        else toast(`<b>Lv ${after}</b> にアップ`);
+      }
+    }, ()=>{});
+  }
+})();
+</script>
+
+<script>if("serviceWorker" in navigator){addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{});});}</script>
+</body></html>
