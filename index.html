@@ -880,9 +880,14 @@ const MIGR=[
     if(/^プンタ・ディアマンテ（/.test(((b.lineup||[])[0]||{}).t||"")) b.lineup.splice(0,1,
       {t:"プンタ・ディアマンテ シルバー",age:"非熟成",cask:"—",abv:"40%",ml:"750ml",price:"2,970円（税込・ピカソ新小岩店）"},
       {t:"プンタ・ディアマンテ（レポサド／アネホ）",age:"レポサド〜アネホ",cask:"オーク"}); return b; }],
-  ["tres-generaciones",b=>{ const r=(b.lineup||[]).find(r=>r.t==="プラタ"); if(!r||r.price) return null; Object.assign(r,{abv:"40%",ml:"750ml",price:"4,900円（税別・希望小売価格）"}); return b; }],
-  ["jose-cuervo",b=>{ if((b.lineup||[]).some(r=>r.t==="トラディショナル シルバー")) return null;
-    b.lineup=[{t:"トラディショナル シルバー",age:"非熟成",cask:"—",abv:"38%",ml:"700ml",price:"2,873円〜（税込・通販）"}].concat(b.lineup||[]); return b; }]
+  ["tres-generaciones",b=>{ let ch=false; const r=(b.lineup||[]).find(r=>r.t==="プラタ");
+    if(r&&!r.price){ Object.assign(r,{abv:"40%",ml:"750ml",price:"4,900円（税別・希望小売価格）"}); ch=true; }
+    const imp="サントリー（2025年3月25日にアネホ・レポサド、2026年4月7日にプラタを全国発売）"; if(b.importer!==imp){ b.importer=imp; ch=true; }
+    return ch?b:null; }],
+  ["jose-cuervo",b=>{ let ch=false;
+    if(!(b.lineup||[]).some(r=>r.t==="トラディショナル シルバー")){ b.lineup=[{t:"トラディショナル シルバー",age:"非熟成",cask:"—",abv:"38%",ml:"700ml",price:"2,873円〜（税込・通販）"}].concat(b.lineup||[]); ch=true; }
+    if(b.nom!=="1122"){ b.nom="1122"; b.check=(b.check||[]).filter(c=>c!=="nom"); ch=true; }
+    return ch?b:null; }]
 ];
 async function migrate(){
   for(const [id,fn] of MIGR){
