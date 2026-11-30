@@ -69,7 +69,11 @@ header.top h1{display:flex;align-items:center;gap:7px;font-size:26px;font-weight
 .btn{border:0;background:var(--agave);color:var(--agave-ink);border-radius:12px;padding:11px 20px;font-weight:700;font-size:16px;cursor:pointer}
 .btn:disabled{opacity:.5;cursor:default}
 
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:18px}
+.card h3 small{display:block;margin-top:2px;font-size:14.5px;line-height:1.4}
+.card .mark{overflow-wrap:anywhere}
+@media (max-width:600px){table.lineup{min-width:0}table.lineup thead{display:none}table.lineup tr{display:block;padding:10px 0;border-bottom:1px solid var(--line)}table.lineup td{display:flex;gap:10px;border:0;padding:2px 0;font-size:15px}table.lineup td:first-child{font-weight:700;font-size:16px;padding-bottom:4px}table.lineup td[data-l]::before{content:attr(data-l);flex:none;width:3.5em;color:var(--muted);font-size:13px;padding-top:1px}table.lineup td.na{display:none}}
+@media (min-width:601px){table.lineup th:nth-child(n+2),table.lineup td:nth-child(n+2){min-width:5em}table.lineup td:nth-child(n+4){white-space:nowrap}table.lineup td:last-child{white-space:normal;min-width:8em}}
 .letter-h{grid-column:1/-1;display:flex;align-items:baseline;gap:10px;font-size:28px;font-weight:900;margin:8px 0 -6px;padding-bottom:6px;border-bottom:2px solid var(--ink);scroll-margin-top:150px}
 .letter-h:first-child{margin-top:0}
 .letter-h small{font-family:var(--f-body);font-size:13px;font-weight:700;color:var(--muted)}
@@ -355,10 +359,11 @@ function bt(hex){ const n=parseInt(hex.slice(1),16), r=(n>>16&255)/255, g=(n>>8&
   return lum>.36 ? "#121a17" : "#ffffff"; }
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
+const nq=s=>String(s??"").normalize("NFKC").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60)).replace(/[\s・\-]/g,"");
 function hay(b){
-  return [b.name,b.nameJa,b.town,b.state,b.distillery,b.nom,b.owner,b.importer,b.tasting,b.story,
-    ...(b.lineup||[]).flatMap(l=>[l.t,l.age,l.cask]),
-    ...(((b.pairing||{}).items)||[]).map(i=>i.foods), ...(((b.pairing||{}).tags)||[])].join(" ").toLowerCase();
+  return nq([b.name,b.nameJa,b.distillery,b.nom,b.mark,
+    ...(b.lineup||[]).map(l=>l.t),
+    ...(((b.pairing||{}).tags)||[])].join("|"));
 }
 function view(){
   let list = state.brands.filter(b=>{
@@ -366,7 +371,7 @@ function view(){
     const n = state.notes[b.id];
     if(state.tried===true && !(n&&n.tried)) return false;
     if(state.tried===false && n&&n.tried) return false;
-    if(state.q && !hay(b).includes(state.q)) return false;
+    if(state.q && !hay(b).includes(nq(state.q))) return false;
     return true;
   });
   const yr = b => Number(b.founded) || 9999;
@@ -456,15 +461,15 @@ function render(){
     return;
   }
   const list=view();
+  { const cs=document.querySelector("#count .stat b"); if(cs) cs.textContent = list.length!==state.brands.length ? list.length+"/"+state.brands.length : String(state.brands.length); }
   e.hidden = list.length>0;
   if(!list.length) e.innerHTML=`<h2>該当するブランドがありません</h2>検索語や絞り込みを変えてみてください。`;
   const card = b=>{
     const n=state.notes[b.id]||{};
     const stars = n.rating ? "★".repeat(n.rating)+"☆".repeat(5-n.rating) : "";
     return `<button class="card r-${esc(b.region)}" data-id="${esc(b.id)}" style="--bc:${bc(b)}">
-      <div class="row1">${thumb(b,"t-card")}<div class="names"><h3>${esc(b.name)}${b.nameJa?` <small>（${esc(b.nameJa)}）</small>`:""}</h3>${b.mark?`<div class="mark">${esc(b.mark)}</div>`:""}</div>
-      <span class="nom">NOM ${esc(b.nom||"—")}</span></div>
-      <div class="meta"><span class="rtag"><i class="dot"></i>${esc(REG[b.region]||"")}</span><span>${b.town&&b.town!==b.state?esc(b.town)+"・":""}${esc(b.state)}</span><span>創業 <b>${esc(b.founded||"—")}</b></span></div>
+      <div class="row1">${thumb(b,"t-card")}<div class="names"><h3>${esc(b.name)}${b.nameJa?` <small>${esc(b.nameJa)}</small>`:""}</h3>${b.mark?`<div class="mark">${esc(b.mark)}</div>`:""}</div></div>
+      <div class="meta"><span class="nom">NOM ${esc(b.nom||"—")}</span><span class="rtag"><i class="dot"></i>${esc(REG[b.region]||"")}</span><span>${b.town&&b.town!==b.state?esc(b.town)+"・":""}${esc(b.state)}</span><span>創業 <b>${esc(b.founded||"—")}</b></span></div>
       <div class="bars">${bars(b.profile,"bar")}</div>
       <div class="mine">${stars?`<span>${stars}</span>`:""}${n.tried?`<span class="tried">飲んだ</span>`:""}</div>
     </button>`;
@@ -517,9 +522,11 @@ function detail(id){
     <div class="proc"><div><span>加熱</span>${esc(p.cook||"—")}</div><div><span>搾汁</span>${esc(p.mill||"—")}</div><div><span>蒸留</span>${esc(p.still||"—")}</div></div></div>
 
   <div class="sec"><h3>ラインナップと熟成樽</h3>
-    <div class="tablewrap"><table><thead><tr><th>種類</th><th>熟成期間</th><th>樽</th></tr></thead><tbody>
-    ${(b.lineup||[]).map(l=>`<tr><td>${esc(l.t)}</td><td>${esc(l.age)}</td><td>${esc(l.cask)}</td></tr>`).join("")}
-    </tbody></table></div></div>
+    ${(()=>{ const L=b.lineup||[], jp=L.some(l=>l.abv||l.ml||l.price);
+      const td=(lab,v)=>{ const t=String(v??"").trim(); return `<td data-l="${lab}"${!t||t==="—"?' class="na"':""}>${esc(t||"—")}</td>`; };
+      return `<div class="tablewrap"><table class="lineup"><thead><tr><th>種類</th><th>熟成期間</th><th>樽</th>${jp?"<th>度数</th><th>容量</th><th>参考価格</th>":""}</tr></thead><tbody>
+    ${L.map(l=>`<tr><td>${esc(l.t)}</td>${td("熟成",l.age)}${td("樽",l.cask)}${jp?td("度数",l.abv)+td("容量",l.ml)+td("価格",l.price):""}</tr>`).join("")}
+    </tbody></table></div>${jp?`<p class="note-s" style="margin:0">度数・容量・価格は日本で記録したボトルのもの。店や時期で変わります。</p>`:""}`; })()}</div>
 
   <div class="sec"><h3>テイスティング</h3>
     <div class="tasting">${esc(b.tasting)}</div>
@@ -657,7 +664,7 @@ function addForm(){
       <label>日本の輸入元<input id="fImp"></label>
       <label>ラベルの色<input id="fColor" type="color" value="#1f6e66"></label>
     </div>
-    <label>ラインナップ（1行に「種類|熟成期間|樽」）<textarea id="fLine" placeholder="レポサド|6ヶ月|使用済みバーボン樽"></textarea></label>
+    <label>ラインナップ（1行に「種類|熟成期間|樽|度数|容量|価格」、後ろの3つは省略可）<textarea id="fLine" placeholder="レポサド|6ヶ月|使用済みバーボン樽|40%|750ml|3,980円（税込）"></textarea></label>
     <label>テイスティング<textarea id="fTaste"></textarea></label>
     <div class="actions" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn" type="submit" id="fSubmit">登録する</button><span class="status" id="fStatus"></span></div>
   </form>`;
@@ -672,7 +679,7 @@ function addForm(){
     const doc={id,name,nameJa:$("#fJa").value.trim(),region:$("#fReg").value,state:$("#fState").value.trim(),town:$("#fTown").value.trim(),
       distillery:$("#fDist").value.trim(),nom:$("#fNom").value.trim(),founded:Number($("#fFounded").value)||null,foundedNote:"",brandSince:"",
       owner:$("#fOwner").value.trim(),importer:$("#fImp").value.trim()||"要確認",agave:"",process:{},
-      lineup:$("#fLine").value.split("\n").map(s=>s.trim()).filter(Boolean).map(s=>{const [t,age,cask]=s.split("|");return {t:t||"",age:age||"",cask:cask||""};}),
+      lineup:$("#fLine").value.split("\n").map(s=>s.trim()).filter(Boolean).map(s=>{const [t,age,cask,abv,ml,price]=s.split("|");const o={t:t||"",age:age||"",cask:cask||""};if(abv)o.abv=abv;if(ml)o.ml=ml;if(price)o.price=price;return o;}),
       color:$("#fColor").value,tasting:$("#fTaste").value.trim(),profile:{},story:"",check:[],addedBy:state.uid||null};
     if(extra.ai){
       Object.assign(doc,{foundedNote:extra.foundedNote||"",brandSince:extra.brandSince||"",agave:extra.agave||"",process:extra.process||{},profile:extra.profile||{},story:extra.story||""});
@@ -865,8 +872,30 @@ async function exportAll(btn){
 }
 $("#expBtn").addEventListener("click",e=>exportAll(e.currentTarget));
 
+// one-time data fixes (2026-11-30): applied by the owner's page, skipped once already in place
+const MIGR=[
+  ["1800",b=>{ if((b.lineup||[]).some(r=>/クリスタリーノ/.test(r.t))) return null; const i=b.lineup.findIndex(r=>r.t==="アネホ")+1;
+    b.lineup.splice(i>0?i:b.lineup.length,0,{t:"クリスタリーノ アネホ",age:"アネホをろ過（クリスタリーノ）",cask:"ポートワイン樽で仕上げ",abv:"35%（日本正規品。並行品は40%）"}); return b; }],
+  ["don-ramon",b=>{ if(/三陽物産/.test(b.importer||"")) return null; b.importer="三陽物産（ドン・キホーテ独占輸入）"; b.check=(b.check||[]).filter(c=>c!=="importer");
+    if(/^プンタ・ディアマンテ（/.test(((b.lineup||[])[0]||{}).t||"")) b.lineup.splice(0,1,
+      {t:"プンタ・ディアマンテ シルバー",age:"非熟成",cask:"—",abv:"40%",ml:"750ml",price:"2,970円（税込・ピカソ新小岩店）"},
+      {t:"プンタ・ディアマンテ（レポサド／アネホ）",age:"レポサド〜アネホ",cask:"オーク"}); return b; }],
+  ["tres-generaciones",b=>{ const r=(b.lineup||[]).find(r=>r.t==="プラタ"); if(!r||r.price) return null; Object.assign(r,{abv:"40%",ml:"750ml",price:"4,900円（税別・希望小売価格）"}); return b; }],
+  ["jose-cuervo",b=>{ if((b.lineup||[]).some(r=>r.t==="トラディショナル シルバー")) return null;
+    b.lineup=[{t:"トラディショナル シルバー",age:"非熟成",cask:"—",abv:"38%",ml:"700ml",price:"2,873円〜（税込・通販）"}].concat(b.lineup||[]); return b; }]
+];
+async function migrate(){
+  for(const [id,fn] of MIGR){
+    const cur=state.brands.find(b=>b.id===id); if(!cur) continue;
+    const nb=fn(JSON.parse(JSON.stringify(cur))); if(!nb) continue;
+    try{ await state.db.collection("brands").doc(id).set(nb); }catch(_){ }
+  }
+}
+
 // events
-$("#q").addEventListener("input",e=>{state.q=e.target.value.trim().toLowerCase(); render();});
+const onQ=e=>{ const v=e.target.value.trim(); if(v===state.q) return; state.q=v; render(); };
+["input","compositionend","change","search","keyup"].forEach(t=>$("#q").addEventListener(t,onQ));
+$("#q").addEventListener("keydown",e=>{ if(e.key==="Enter" && !e.isComposing){ e.preventDefault(); onQ(e); e.target.blur(); } });
 $("#sort").addEventListener("change",e=>{state.sort=e.target.value; render(); try{localStorage.setItem("tq-sort",state.sort)}catch(_){}});
 $("#regionChips").addEventListener("click",e=>{
   const c=e.target.closest(".chip"); if(!c) return;
@@ -916,6 +945,7 @@ render();
     const ids = new Set(fromDb.map(b=>b.id));
     state.brands = fromDb.concat(SEED.filter(b=>!ids.has(b.id)));
     render();
+    if(!state.migrated && state.uid && state.canWrite!==false){ state.migrated=true; migrate(); }
   }, ()=>{ render(); });
   if(state.uid){
     db.collection("data/users/"+state.uid).onSnapshot(snap=>{
