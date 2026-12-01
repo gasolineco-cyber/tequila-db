@@ -1,0 +1,32 @@
+[
+  {
+    "id": "1800",
+    "date": "2026-12-01",
+    "result": "diff",
+    "note": "CRT名簿でブランド「1800」「RESERVA 1800」はCASA 1800, S.A. DE C.V.（NOM 1612、住所はCDMXアルバロ・オブレゴンの本社）で登録。図鑑はNOM 1122（Casa Cuervo）。NOM 1122自体はCASA CUERVO, S.A. DE C.V.で一致。1800銘柄のテキーラが1122でも登録されているかは名簿の本文から確認できず。蒸留所所在地はCRT名簿に無し（本社住所のみ）。CRT https://www.crt.org.mx/en/brands-and-associates/"
+  },
+  {
+    "id": "818",
+    "date": "2026-12-01",
+    "result": "diff",
+    "note": "CRT名簿：GRUPO SOLAVE, S.A. DE C.V.（アマティタン、ハリスコ州）NOM 1607でブランド「818」を登録。図鑑はNOM空欄・蒸留所「要確認」・町「ハリスコ州」。CRT以外：drink818.com/our-storyは提携蒸留所を「Amatitán region」と記載（NOMの記載なし）。CRT https://www.crt.org.mx/en/brands-and-associates/"
+  },
+  {
+    "id": "amorcito",
+    "date": "2026-12-01",
+    "result": "unverified",
+    "note": "CRT名簿（長大な静的ページ、一部は要約でしか読めず）でAMORCITOの行を見つけられず。ウェブ検索でもNOMを示す情報源なし。図鑑の値（NOM空欄・要確認・アマティタン）は未検証のまま。CRT https://www.crt.org.mx/en/brands-and-associates/"
+  },
+  {
+    "id": "cabo-wabo-mv958f6g",
+    "date": "2026-12-01",
+    "result": "diff",
+    "note": "CRT名簿：CAMPARI MEXICO, S.A. DE C.V.（サン・イグナシオ・セロ・ゴルド、ハリスコ州）NOM 1440でブランド「CABO WABO」を登録。図鑑はNOM・蒸留所とも空欄、町はアランダス。CRT https://www.crt.org.mx/en/brands-and-associates/"
+  },
+  {
+    "id": "komos",
+    "date": "2026-12-01",
+    "result": "diff",
+    "note": "CRT名簿：KOMOSは3社で登録―GRUPO SOLAVE（NOM 1607、アマティタン）、TEQUILA ORENDAIN DE JALISCO（NOM 1110、テキーラ町）、LA COFRADIA（NOM 1137、テキーラ町、ブランド名「CASA KOMOS」）。図鑑はNOM空欄・蒸留所「要確認」。CRT https://www.crt.org.mx/en/brands-and-associates/"
+  }
+]
