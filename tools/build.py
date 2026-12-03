@@ -89,10 +89,12 @@ def main():
     page = page[:i] + '<script src="local-shim.js"></script>\n' + page[i:]
     sw_reg = ('<script>if("serviceWorker" in navigator){addEventListener("load",()=>{'
               'navigator.serviceWorker.register("sw.js").catch(()=>{});});}</script>\n')
-    page = page.replace("</body>", sw_reg + "</body>", 1) if "</body>" in page else page + sw_reg
+    note_tag = '<script src="note-links.js"></script>\n'
+    page = page.replace("</body>", note_tag + sw_reg + "</body>", 1) if "</body>" in page else page + note_tag + sw_reg
     (out / "index.html").write_text(page, encoding="utf-8")
 
     shutil.copy(SRC / "local-shim.js", out / "local-shim.js")
+    shutil.copy(SRC / "note-links.js", out / "note-links.js")
 
     # ---- icons
     for f in (SRC / "icons").glob("*.png"):
@@ -118,7 +120,7 @@ def main():
     (out / "manifest.webmanifest").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
 
     # ---- service worker
-    shell = ["./", "index.html", "local-shim.js", "data/brands.json", "manifest.webmanifest",
+    shell = ["./", "index.html", "local-shim.js", "note-links.js", "data/brands.json", "manifest.webmanifest",
              "icons/icon-192.png", "icons/icon-512.png"] + sorted(photo_map.values())
     sw = (SRC / "sw.js").read_text(encoding="utf-8")
     sw = sw.replace("__BUILD__", time.strftime("%Y%m%d%H%M%S")).replace("__SHELL__", json.dumps(shell))
